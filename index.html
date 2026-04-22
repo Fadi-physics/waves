@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מעבדת גלים | Wave Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-light: #3b82f6;
+            --secondary: #0f766e;
+            --secondary-light: #14b8a6;
+            --accent: #f59e0b;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+        }
+        
+        * {
+            font-family: 'Assistant', sans-serif;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: var(--bg-dark);
+            background-image: 
+                radial-gradient(ellipse at 20% 20%, rgba(30, 64, 175, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(15, 118, 110, 0.1) 0%, transparent 50%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+        
+        .canvas-container {
+            position: relative;
+            background: linear-gradient(135deg, #0c1929 0%, #132337 100%);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), inset 0 0 60px rgba(59, 130, 246, 0.03);
+        }
+        
+        .canvas-container::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+        
+        .sidebar {
+            background: var(--bg-card);
+            border-left: 1px solid rgba(59, 130, 246, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .mode-btn {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 3px;
+            height: 100%;
+            background: var(--primary-light);
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .mode-btn.active::before { transform: scaleY(1); }
+        .mode-btn.active { background: rgba(59, 130, 246, 0.15); }
+        
+        .vertical-slider {
+            writing-mode: vertical-lr;
+            direction: rtl;
+            -webkit-appearance: none;
+            width: 8px;
+            height: 150px;
+            background: linear-gradient(to top, var(--primary), var(--secondary));
+            border-radius: 4px;
+            outline: none;
+            transform: rotate(180deg);
+        }
+        
+        .vertical-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--text-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+        
+        .horizontal-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .horizontal-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: var(--text-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+        
+        .control-panel {
+            background: var(--bg-card);
+            border-top: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-hover);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: var(--primary-light);
+        }
+        
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent) 0%, #fbbf24 100%);
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .stopwatch {
+            font-family: 'Courier New', monospace;
+            background: #0a0f1a;
+            border: 2px solid var(--secondary);
+            text-shadow: 0 0 10px var(--secondary-light);
+        }
+        
+        .info-card {
+            background: rgba(15, 118, 110, 0.1);
+            border: 1px solid rgba(20, 184, 166, 0.3);
+            border-radius: 8px;
+        }
+        
+        .wave-shape-btn {
+            transition: all 0.2s;
+            padding: 8px 16px;
+            border-radius: 6px;
+            background: var(--bg-hover);
+            border: 2px solid transparent;
+        }
+        
+        .wave-shape-btn.active {
+            background: var(--primary);
+            border-color: var(--primary-light);
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.5);
+        }
+        
+        .wave-shape-btn:hover:not(.active) {
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+        
+        .slow-motion-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .ruler {
+            background: linear-gradient(to right, transparent, rgba(59, 130, 246, 0.1), transparent);
+        }
+        
+        /* Theory Panel */
+        .theory-panel {
+            background: linear-gradient(135deg, rgba(15, 118, 110, 0.15) 0%, rgba(30, 64, 175, 0.1) 100%);
+            border: 1px solid rgba(20, 184, 166, 0.3);
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .theory-panel h3 {
+            color: var(--secondary-light);
+        }
+        
+        .formula {
+            background: rgba(0, 0, 0, 0.3);
+            font-family: 'Times New Roman', serif;
+            font-size: 1.1em;
+            padding: 8px 16px;
+            border-radius: 6px;
+            display: inline-block;
+            direction: ltr;
+        }
+        
+        /* Exercise Panel */
+        .exercise-panel {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        
+        .exercise-option {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        
+        .exercise-option:hover {
+            background: rgba(245, 158, 11, 0.2);
+        }
+        
+        .exercise-option.correct {
+            background: rgba(34, 197, 94, 0.3);
+            border-color: #22c55e;
+        }
+        
+        .exercise-option.incorrect {
+            background: rgba(239, 68, 68, 0.3);
+            border-color: #ef4444;
+        }
+        
+        /* Modal */
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        
+        /* Tabs */
+        .tab-btn {
+            transition: all 0.2s;
+        }
+        
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                bottom: 0;
+                right: 0;
+                left: 0;
+                flex-direction: row !important;
+                border-left: none;
+                border-top: 1px solid rgba(59, 130, 246, 0.2);
+                z-index: 100;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-100">
+    <div class="flex min-h-screen">
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col p-4 md:p-6 gap-4">
+            <!-- Header -->
+            <header class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold bg-gradient-to-l from-blue-400 to-teal-400 bg-clip-text text-transparent">
+                        🌊 מעבדת גלים
+                    </h1>
+                    <p class="text-slate-400 text-sm mt-1">סימולציה אינטראקטיבית של גלים על חבל</p>
+                </div>
+                <div class="flex items-center gap-3 flex-wrap">
+                    <!-- Slow Motion Indicator -->
+                    <div id="slowMotionBadge" class="hidden slow-motion-badge bg-amber-500/20 text-amber-400 px-3 py-1 rounded-full text-sm font-medium border border-amber-500/30">
+                        🐢 הילוך איטי
+                    </div>
+                    <!-- Tab Buttons -->
+                    <div class="flex bg-slate-800/50 rounded-lg p-1">
+                        <button id="tabSimulation" class="tab-btn active px-4 py-1.5 rounded text-sm">🎮 סימולציה</button>
+                        <button id="tabTheory" class="tab-btn px-4 py-1.5 rounded text-sm">📚 תיאוריה</button>
+                        <button id="tabExercises" class="tab-btn px-4 py-1.5 rounded text-sm">📝 תרגילים</button>
+                    </div>
+                    <!-- Export Button -->
+                    <button id="exportBtn" class="btn-secondary px-3 py-1.5 rounded-lg text-sm flex items-center gap-2">
+                        📊 ייצוא נתונים
+                    </button>
+                    <!-- Mode Display -->
+                    <div class="bg-slate-800/50 px-4 py-2 rounded-lg border border-slate-700">
+                        <span class="text-slate-400 text-sm">מצב:</span>
+                        <span id="currentMode" class="text-blue-400 font-semibold mr-2">פולסים</span>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Theory Panel (Hidden by default) -->
+            <div id="theoryPanel" class="theory-panel rounded-xl p-4 hidden">
+                <div id="theoryContent">
+                    <!-- Content will be dynamically loaded based on mode -->
+                </div>
+            </div>
+            
+            <!-- Exercises Panel (Hidden by default) -->
+            <div id="exercisesPanel" class="exercise-panel rounded-xl p-4 hidden">
+                <div id="exercisesContent">
+                    <!-- Content will be dynamically loaded -->
+                </div>
+            </div>
+            
+            <!-- Canvas Area with Side Controls -->
+            <div id="simulationPanel" class="flex gap-4 flex-1">
+                <!-- Left Vertical Controls -->
+                <div class="hidden md:flex flex-col items-center gap-6 py-4">
+                    <div class="flex flex-col items-center gap-2">
+                        <span class="text-xs text-slate-400 font-medium">משרעת</span>
+                        <input type="range" id="amplitudeSlider" class="vertical-slider" min="10" max="100" value="50">
+                        <span id="amplitudeValue" class="text-sm text-blue-400 font-mono">50</span>
+                    </div>
+                    
+                    <div class="flex flex-col items-center gap-2">
+                        <span class="text-xs text-slate-400 font-medium">מהירות</span>
+                        <input type="range" id="velocitySlider" class="vertical-slider" min="50" max="300" value="150">
+                        <span id="velocityValue" class="text-sm text-teal-400 font-mono">150</span>
+                    </div>
+                </div>
+                
+                <!-- Canvas Container -->
+                <div class="flex-1 flex flex-col gap-4">
+                    <div class="canvas-container flex-1 relative" style="min-height: 350px;">
+                        <canvas id="waveCanvas"></canvas>
+                        
+                        <!-- Stopwatch Overlay -->
+                        <div id="stopwatchContainer" class="absolute top-4 left-4 hidden">
+                            <div class="stopwatch px-4 py-2 rounded-lg text-xl text-teal-400">
+                                <span id="stopwatchDisplay">0.000</span>
+                                <span class="text-sm mr-1">שניות</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Measurement Points -->
+                        <div id="measurePoint1" class="absolute w-4 h-4 bg-yellow-400 rounded-full border-2 border-yellow-200 hidden" style="top: 50%; transform: translateY(-50%);">
+                            <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-yellow-400">A</span>
+                        </div>
+                        <div id="measurePoint2" class="absolute w-4 h-4 bg-orange-400 rounded-full border-2 border-orange-200 hidden" style="top: 50%; transform: translateY(-50%);">
+                            <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-orange-400">B</span>
+                        </div>
+                        
+                        <!-- Reflection Info -->
+                        <div id="reflectionInfo" class="absolute bottom-4 right-4 info-card p-3 hidden">
+                            <p class="text-sm text-teal-300">
+                                <span id="reflectionType">קצה קשור</span>: 
+                                <span id="reflectionDesc">היפוך מופע של 180°</span>
+                            </p>
+                        </div>
+                        
+                        <!-- Wave Shape Preview -->
+                        <div id="waveShapePreview" class="absolute top-4 right-4 bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-700">
+                            <span class="text-xs text-slate-400">צורת גל: </span>
+                            <span id="currentWaveShape" class="text-blue-400 font-medium">סינוס</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Ruler -->
+                    <div class="ruler h-8 rounded-lg relative flex items-center px-4">
+                        <div class="absolute inset-x-4 h-px bg-slate-600"></div>
+                        <div class="flex justify-between w-full text-xs text-slate-500">
+                            <span>0</span>
+                            <span>λ/4</span>
+                            <span>λ/2</span>
+                            <span>3λ/4</span>
+                            <span>λ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Bottom Control Panel -->
+            <div class="control-panel rounded-xl p-4">
+                <!-- Mobile Sliders -->
+                <div class="md:hidden grid grid-cols-2 gap-4 mb-4">
+                    <div class="flex flex-col gap-2">
+                        <span class="text-xs text-slate-400">משרעת: <span id="amplitudeValueMobile" class="text-blue-400">50</span></span>
+                        <input type="range" id="amplitudeSliderMobile" class="horizontal-slider" min="10" max="100" value="50">
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <span class="text-xs text-slate-400">מהירות: <span id="velocityValueMobile" class="text-teal-400">150</span></span>
+                        <input type="range" id="velocitySliderMobile" class="horizontal-slider" min="50" max="300" value="150">
+                    </div>
+                </div>
+                
+                <!-- Frequency Slider -->
+                <div class="mb-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm text-slate-400">תדר (Hz)</span>
+                        <span id="frequencyValue" class="text-sm text-purple-400 font-mono">1.0 Hz</span>
+                    </div>
+                    <input type="range" id="frequencySlider" class="horizontal-slider" min="0.5" max="5" step="0.1" value="1">
+                </div>
+                
+                <!-- Control Buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button id="playPauseBtn" class="btn-primary px-6 py-2.5 rounded-lg flex items-center gap-2">
+                            <span id="playPauseIcon">▶️</span>
+                            <span id="playPauseText">הפעל</span>
+                        </button>
+                        
+                        <button id="resetBtn" class="btn-secondary px-4 py-2.5 rounded-lg">
+                            🔄 איפוס
+                        </button>
+                        
+                        <button id="firePulseBtn" class="btn-accent px-4 py-2.5 rounded-lg">
+                            ⚡ שגר פולס
+                        </button>
+                        
+                        <button id="slowMotionBtn" class="btn-secondary px-4 py-2.5 rounded-lg">
+                            🐢 הילוך איטי
+                        </button>
+                    </div>
+                    
+                    <!-- Wave Shape - FIXED -->
+                    <div class="flex items-center gap-2 bg-slate-800/50 p-2 rounded-lg">
+                        <span class="text-xs text-slate-400 px-2">צורת גל/פולס:</span>
+                        <button data-shape="sine" class="wave-shape-btn active text-sm">∿ סינוס</button>
+                        <button data-shape="square" class="wave-shape-btn text-sm">⊓ ריבוע</button>
+                        <button data-shape="triangle" class="wave-shape-btn text-sm">△ משולש</button>
+                    </div>
+                </div>
+                
+                <!-- Mode-specific Controls -->
+                <div id="modeControls" class="mt-4 pt-4 border-t border-slate-700/50">
+                    <div id="reflectionControls" class="hidden flex items-center gap-4 flex-wrap">
+                        <span class="text-sm text-slate-400">סוג קצה:</span>
+                        <button id="fixedEndBtn" class="btn-secondary px-4 py-2 rounded-lg text-sm active-end">🔒 קצה קשור</button>
+                        <button id="freeEndBtn" class="btn-secondary px-4 py-2 rounded-lg text-sm">🔓 קצה חופשי</button>
+                        <label class="flex items-center gap-2 mr-4 cursor-pointer">
+                            <input type="checkbox" id="showImaginaryWave" class="w-4 h-4 accent-teal-500">
+                            <span class="text-sm text-slate-300">הצג גל דמיוני</span>
+                        </label>
+                    </div>
+                    
+                    <div id="superpositionControls" class="hidden flex items-center gap-4 flex-wrap">
+                        <button id="fireLeftPulseBtn" class="btn-accent px-4 py-2 rounded-lg text-sm">⬅️ פולס משמאל</button>
+                        <button id="fireRightPulseBtn" class="btn-accent px-4 py-2 rounded-lg text-sm">➡️ פולס מימין</button>
+                        <button id="fireBothPulsesBtn" class="btn-primary px-4 py-2 rounded-lg text-sm">↔️ שניהם יחד</button>
+                    </div>
+                    
+                    <div id="standingWaveControls" class="hidden flex items-center gap-4 flex-wrap">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="enableStandingWave" class="w-4 h-4 accent-teal-500">
+                            <span class="text-sm text-slate-300">הפעל גל עומד (הוסף גל חוזר)</span>
+                        </label>
+                        <div id="standingWaveInfo" class="hidden info-card px-3 py-1.5">
+                            <span class="text-xs text-teal-300">נקודות צומת: <span id="nodeCount">0</span> | נקודות טבור: <span id="antinodeCount">0</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar w-64 flex flex-col p-4 gap-2">
+            <h2 class="text-lg font-semibold text-slate-300 mb-4 pb-2 border-b border-slate-700">מצבי עבודה</h2>
+            
+            <button data-mode="pulse" class="mode-btn active flex items-center gap-3 p-3 rounded-lg text-right">
+                <span class="text-2xl">💫</span>
+                <div>
+                    <div class="font-medium">פולסים</div>
+                    <div class="text-xs text-slate-400">שגר פולס ומדוד זמן מעבר</div>
+                </div>
+            </button>
+            
+            <button data-mode="reflection" class="mode-btn flex items-center gap-3 p-3 rounded-lg text-right">
+                <span class="text-2xl">🪞</span>
+                <div>
+                    <div class="font-medium">החזרת גלים</div>
+                    <div class="text-xs text-slate-400">קצה קשור וקצה חופשי</div>
+                </div>
+            </button>
+            
+            <button data-mode="superposition" class="mode-btn flex items-center gap-3 p-3 rounded-lg text-right">
+                <span class="text-2xl">🎭</span>
+                <div>
+                    <div class="font-medium">סופרפוזיציה</div>
+                    <div class="text-xs text-slate-400">התאבכות בונה והורסת</div>
+                </div>
+            </button>
+            
+            <button data-mode="harmonic" class="mode-btn flex items-center gap-3 p-3 rounded-lg text-right">
+                <span class="text-2xl">〰️</span>
+                <div>
+                    <div class="font-medium">גלים הרמוניים</div>
+                    <div class="text-xs text-slate-400">גל סינוס וגל עומד</div>
+                </div>
+            </button>
+            
+            <!-- Info Panel -->
+            <div class="mt-auto pt-4 border-t border-slate-700">
+                <h3 class="text-sm font-medium text-slate-400 mb-2">📊 נתוני גל</h3>
+                <div class="space-y-1.5 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">אורך גל (λ):</span>
+                        <span id="wavelengthDisplay" class="text-blue-400 font-mono">150 px</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">מחזור (T):</span>
+                        <span id="periodDisplay" class="text-purple-400 font-mono">1.00 s</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">משוואה:</span>
+                        <span id="equationDisplay" class="text-teal-400 font-mono text-xs">y = A·sin(kx-ωt)</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Legend -->
+            <div class="pt-4 border-t border-slate-700">
+                <h3 class="text-sm font-medium text-slate-400 mb-2">🎨 מקרא</h3>
+                <div class="space-y-1.5 text-xs">
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-1 bg-blue-400 rounded"></div>
+                        <span class="text-slate-400">גל ראשי</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-1 bg-teal-400 rounded"></div>
+                        <span class="text-slate-400">גל חוזר / משני</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-1 bg-purple-400 rounded opacity-50"></div>
+                        <span class="text-slate-400">גל דמיוני</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-1 bg-amber-400 rounded"></div>
+                        <span class="text-slate-400">סופרפוזיציה</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+    
+    <!-- Export Modal -->
+    <div id="exportModal" class="fixed inset-0 modal-overlay hidden flex items-center justify-center z-50">
+        <div class="modal-content rounded-xl p-6 w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold text-slate-100 mb-4">📊 ייצוא נתונים</h3>
+            <div class="space-y-4">
+                <div class="bg-slate-800/50 rounded-lg p-4">
+                    <h4 class="text-sm font-medium text-slate-300 mb-2">נתונים נוכחיים:</h4>
+                    <div id="exportPreview" class="text-xs text-slate-400 font-mono space-y-1">
+                        <!-- Preview will be filled dynamically -->
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button id="exportCSV" class="btn-primary flex-1 py-2 rounded-lg text-sm">📄 ייצא CSV</button>
+                    <button id="exportJSON" class="btn-secondary flex-1 py-2 rounded-lg text-sm">📋 ייצא JSON</button>
+                </div>
+                <button id="closeExportModal" class="w-full btn-secondary py-2 rounded-lg text-sm">סגור</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // Wave Lab - Physics Simulation Engine v2
+        // ============================================
+        
+        // Theory Content Database
+        const theoryContent = {
+            pulse: {
+                title: '💫 תורת הפולסים',
+                content: `
+                    <div class="space-y-4">
+                        <p class="text-slate-300">פולס הוא הפרעה חד-פעמית המתפשטת לאורך תווך (כמו חבל). בניגוד לגל מתמשך, פולס הוא אירוע בודד.</p>
+                        
+                        <div class="bg-slate-800/50 p-3 rounded-lg">
+                            <h4 class="text-teal-400 font-medium mb-2">🔬 מהירות התפשטות</h4>
+                            <p class="text-slate-400 text-sm mb-2">מהירות הפולס בחבל תלויה במתיחות החבל ובצפיפותו הליניארית:</p>
+                            <div class="formula">v = √(T/μ)</div>
+                            <p class="text-slate-500 text-xs mt-2">כאשר T = מתיחות, μ = צפיפות ליניארית</p>
+                        </div>
+                        
+                        <div class="bg-slate-800/50 p-3 rounded-lg">
+                            <h4 class="text-blue-400 font-medium mb-2">📏 מדידת מהירות</h4>
+                            <p class="text-slate-400 text-sm">ניתן למדוד את מהירות הפולס על ידי מדידת זמן המעבר בין שתי נקודות:</p>
+                            <div class="formula">v = Δx / Δt</div>
+                        </div>
+                        
+                        <div class="bg-amber-500/10 border border-amber-500/30 p-3 rounded-lg">
+                            <h4 class="text-amber-400 font-medium mb-2">💡 טיפ לניסוי</h4>
+                            <p class="text-slate-400 text-sm">שגר פולס ועקוב אחר הסטופר! נסה לחשב את המהירות מהנתונים.</p>
+                        </div>
+                    </div>
+                `
+            },
+            reflection: {
+                title: '🪞 החזרת גלים',
+                content: `
+                    <div class="space-y-4">
+                        <p class="text-slate-300">כאשר גל מגיע לקצה התווך, הוא מוחזר. אופן ההחזרה תלוי בסוג הקצה.</p>
+                        
+                        <div class="bg-red-500/10 border border-red-500/30 p-3 rounded-lg">
+                            <h4 class="text-red-400 font-medium mb-2">🔒 קצה קשור (Fixed End)</h4>
+                            <p class="text-slate-400 text-sm mb-2">כאשר הקצה מקובע, הגל המוחזר הופך את המופע שלו ב-180°.</p>
+                            <div class="formula">y_reflected = -y_incident</div>
+                            <p class="text-slate-500 text-xs mt-2">הסיבה: הקצה לא יכול לזוז, לכן נוצר גל הפוך שמבטל את התנועה בנקודה זו.</p>
+                        </div>
+                        
+                        <div class="bg-green-500/10 border border-green-500/30 p-3 rounded-lg">
+                            <h4 class="text-green-400 font-medium mb-2">🔓 קצה חופשי (Free End)</h4>
+                            <p class="text-slate-400 text-sm mb-2">כאשר הקצה חופשי, הגל המוחזר שומר על המופע שלו.</p>
+                            <div class="formula">y_reflected = y_incident</div>
+                            <p class="text-slate-500 text-xs mt-2">הסיבה: הקצה חופשי לנוע, לכן אין צורך בגל הפוך.</p>
+                        </div>
+                        
+                        <div class="bg-purple-500/10 border border-purple-500/30 p-3 rounded-lg">
+                            <h4 class="text-purple-400 font-medium mb-2">👻 הגל הדמיוני</h4>
+                            <p class="text-slate-400 text-sm">הפעל "הצג גל דמיוני" כדי לראות כיצד נוצר הגל המוחזר - כאילו יש המשך וירטואלי של החבל מעבר לקצה!</p>
+                        </div>
+                    </div>
+                `
+            },
+            superposition: {
+                title: '🎭 עקרון הסופרפוזיציה',
+                content: `
+                    <div class="space-y-4">
+                        <p class="text-slate-300">כאשר שני גלים נפגשים, ההעתק הכולל שווה לסכום ההעתקים של כל גל בנפרד.</p>
+                        
+                        <div class="bg-slate-800/50 p-3 rounded-lg">
+                            <h4 class="text-teal-400 font-medium mb-2">📐 העיקרון המתמטי</h4>
+                            <div class="formula">y_total = y₁ + y₂</div>
+                            <p class="text-slate-500 text-xs mt-2">זהו עקרון יסוד בפיזיקת הגלים!</p>
+                        </div>
+                        
+                        <div class="bg-green-500/10 border border-green-500/30 p-3 rounded-lg">
+                            <h4 class="text-green-400 font-medium mb-2">✨ התאבכות בונה (Constructive)</h4>
+                            <p class="text-slate-400 text-sm">כאשר שני גלים באותו מופע נפגשים, המשרעת הכוללת גדלה.</p>
+                            <p class="text-slate-500 text-xs mt-1">שני פולסים חיוביים → פולס גדול יותר</p>
+                        </div>
+                        
+                        <div class="bg-red-500/10 border border-red-500/30 p-3 rounded-lg">
+                            <h4 class="text-red-400 font-medium mb-2">💥 התאבכות הורסת (Destructive)</h4>
+                            <p class="text-slate-400 text-sm">כאשר שני גלים במופע הפוך נפגשים, הם מבטלים זה את זה.</p>
+                            <p class="text-slate-500 text-xs mt-1">פולס חיובי + פולס שלילי שווים → ביטול מלא</p>
+                        </div>
+                        
+                        <div class="bg-amber-500/10 border border-amber-500/30 p-3 rounded-lg">
+                            <h4 class="text-amber-400 font-medium mb-2">💡 נסה!</h4>
+                            <p class="text-slate-400 text-sm">שגר פולס משמאל ופולס מימין בו-זמנית וראה מה קורה כשהם נפגשים!</p>
+                        </div>
+                    </div>
+                `
+            },
+            harmonic: {
+                title: '〰️ גלים הרמוניים וגלים עומדים',
+                content: `
+                    <div class="space-y-4">
+                        <p class="text-slate-300">גל הרמוני הוא גל רציף שצורתו סינוסואידלית. כאשר גל הרמוני וגל מוחזר נפגשים, נוצר גל עומד.</p>
+                        
+                        <div class="bg-slate-800/50 p-3 rounded-lg">
+                            <h4 class="text-teal-400 font-medium mb-2">📐 משוואת הגל</h4>
+                            <div class="formula">y(x,t) = A·sin(kx - ωt)</div>
+                            <p class="text-slate-500 text-xs mt-2">k = 2π/λ (מספר הגל), ω = 2πf (תדירות זוויתית)</p>
+                        </div>
+                        
+                        <div class="bg-blue-500/10 border border-blue-500/30 p-3 rounded-lg">
+                            <h4 class="text-blue-400 font-medium mb-2">🌊 קשרים בסיסיים</h4>
+                            <div class="space-y-1 text-sm">
+                                <div class="formula">v = f·λ</div>
+                                <div class="formula">T = 1/f</div>
+                            </div>
+                            <p class="text-slate-500 text-xs mt-2">v = מהירות, f = תדר, λ = אורך גל, T = מחזור</p>
+                        </div>
+                        
+                        <div class="bg-purple-500/10 border border-purple-500/30 p-3 rounded-lg">
+                            <h4 class="text-purple-400 font-medium mb-2">⚡ גל עומד</h4>
+                            <p class="text-slate-400 text-sm mb-2">נוצר מסופרפוזיציה של שני גלים בכיוונים הפוכים:</p>
+                            <div class="formula">y = 2A·cos(kx)·sin(ωt)</div>
+                            <div class="mt-2 flex gap-4 text-xs">
+                                <span class="text-red-400">● צמתים (Nodes) - נקודות ללא תנועה</span>
+                                <span class="text-green-400">● טבורים (Antinodes) - נקודות תנועה מקסימלית</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            }
+        };
+        
+        // Exercises Database
+        const exercisesData = {
+            pulse: [
+                {
+                    question: 'פולס עובר מרחק של 300 פיקסלים ב-2 שניות. מהי מהירותו?',
+                    options: ['75 px/s', '150 px/s', '300 px/s', '600 px/s'],
+                    correct: 1,
+                    explanation: 'v = Δx/Δt = 300/2 = 150 px/s'
+                },
+                {
+                    question: 'אם נגדיל את מתיחות החבל פי 4, מה יקרה למהירות הפולס?',
+                    options: ['תישאר זהה', 'תגדל פי 2', 'תגדל פי 4', 'תקטן פי 2'],
+                    correct: 1,
+                    explanation: 'v ∝ √T, לכן אם T גדל פי 4, v גדל פי √4 = 2'
+                }
+            ],
+            reflection: [
+                {
+                    question: 'פולס חיובי מגיע לקצה קשור. כיצד ייראה הפולס המוחזר?',
+                    options: ['חיובי באותה משרעת', 'שלילי באותה משרעת', 'חיובי במשרעת כפולה', 'ייעלם לגמרי'],
+                    correct: 1,
+                    explanation: 'בקצה קשור יש היפוך מופע של 180°, לכן פולס חיובי הופך לשלילי.'
+                },
+                {
+                    question: 'למה בקצה חופשי אין היפוך מופע?',
+                    options: ['כי אין החזרה כלל', 'כי הקצה חופשי לנוע', 'כי האנרגיה נבלעת', 'כי המהירות משתנה'],
+                    correct: 1,
+                    explanation: 'הקצה החופשי יכול לנוע ללא הגבלה, לכן אין צורך בגל הפוך.'
+                }
+            ],
+            superposition: [
+                {
+                    question: 'שני פולסים במשרעת +50 נפגשים. מהי המשרעת הכוללת בנקודת המפגש?',
+                    options: ['0', '50', '100', '25'],
+                    correct: 2,
+                    explanation: 'y_total = y₁ + y₂ = 50 + 50 = 100 (התאבכות בונה)'
+                },
+                {
+                    question: 'פולס במשרעת +30 ופולס במשרעת -30 נפגשים. מה קורה?',
+                    options: ['התאבכות בונה', 'התאבכות הורסת מלאה', 'שום דבר', 'הגלים עוצרים'],
+                    correct: 1,
+                    explanation: 'y_total = 30 + (-30) = 0, ביטול מלא (התאבכות הורסת)'
+                }
+            ],
+            harmonic: [
+                {
+                    question: 'גל במהירות 200 px/s ותדר 2 Hz. מהו אורך הגל?',
+                    options: ['100 px', '200 px', '400 px', '50 px'],
+                    correct: 0,
+                    explanation: 'λ = v/f = 200/2 = 100 px'
+                },
+                {
+                    question: 'בגל עומד, מה קורה בנקודות הצומת (nodes)?',
+                    options: ['משרעת מקסימלית', 'משרעת אפס תמיד', 'התנודה מהירה יותר', 'התנודה איטית יותר'],
+                    correct: 1,
+                    explanation: 'בצמתים שני הגלים תמיד מבטלים זה את זה, לכן המשרעת אפס.'
+                }
+            ]
+        };
+        
+        class WaveLab {
+            constructor() {
+                this.canvas = document.getElementById('waveCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                // Physics parameters
+                this.amplitude = 50;
+                this.frequency = 1;
+                this.velocity = 150;
+                this.waveShape = 'sine';
+                
+                // State
+                this.isPlaying = false;
+                this.time = 0;
+                this.mode = 'pulse';
+                this.slowMotion = false;
+                this.slowMotionFactor = 0.25;
+                
+                // Pulses
+                this.pulses = [];
+                this.pulseWidth = 60;
+                
+                // Reflection
+                this.endType = 'fixed';
+                this.showImaginaryWave = false;
+                
+                // Standing wave
+                this.enableStandingWave = false;
+                
+                // Stopwatch
+                this.stopwatchRunning = false;
+                this.stopwatchStart = 0;
+                this.measurePointA = 0.2;
+                this.measurePointB = 0.8;
+                this.pulsePassedA = false;
+                this.pulsePassedB = false;
+                
+                // Data recording
+                this.dataLog = [];
+                this.recordingInterval = null;
+                
+                // Animation
+                this.lastTime = 0;
+                this.animationId = null;
+                
+                // Exercises
+                this.currentExercise = 0;
+                this.score = 0;
+                
+                this.init();
+            }
+            
+            init() {
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+                this.setupControls();
+                this.setupTabs();
+                this.setupExport();
+                this.draw();
+                this.startDataRecording();
+            }
+            
+            resizeCanvas() {
+                const container = this.canvas.parentElement;
+                this.canvas.width = container.clientWidth;
+                this.canvas.height = container.clientHeight;
+                this.centerY = this.canvas.height / 2;
+                this.stringLength = this.canvas.width - 80;
+                this.stringStart = 40;
+                this.stringEnd = this.canvas.width - 40;
+            }
+            
+            setupTabs() {
+                const tabSimulation = document.getElementById('tabSimulation');
+                const tabTheory = document.getElementById('tabTheory');
+                const tabExercises = document.getElementById('tabExercises');
+                
+                const panels = {
+                    simulation: document.getElementById('simulationPanel'),
+                    theory: document.getElementById('theoryPanel'),
+                    exercises: document.getElementById('exercisesPanel')
+                };
+                
+                const showPanel = (panel) => {
+                    Object.values(panels).forEach(p => p.classList.add('hidden'));
+                    [tabSimulation, tabTheory, tabExercises].forEach(t => t.classList.remove('active'));
+                    panels[panel].classList.remove('hidden');
+                };
+                
+                tabSimulation.addEventListener('click', () => {
+                    showPanel('simulation');
+                    tabSimulation.classList.add('active');
+                });
+                
+                tabTheory.addEventListener('click', () => {
+                    showPanel('theory');
+                    tabTheory.classList.add('active');
+                    this.updateTheoryContent();
+                });
+                
+                tabExercises.addEventListener('click', () => {
+                    showPanel('exercises');
+                    tabExercises.classList.add('active');
+                    this.updateExercisesContent();
+                });
+            }
+            
+            updateTheoryContent() {
+                const content = theoryContent[this.mode];
+                document.getElementById('theoryContent').innerHTML = `
+                    <h3 class="text-xl font-bold mb-4">${content.title}</h3>
+                    ${content.content}
+                `;
+            }
+            
+            updateExercisesContent() {
+                const exercises = exercisesData[this.mode];
+                const container = document.getElementById('exercisesContent');
+                
+                if (!exercises || exercises.length === 0) {
+                    container.innerHTML = '<p class="text-slate-400">אין תרגילים זמינים למצב זה.</p>';
+                    return;
+                }
+                
+                let html = `
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-amber-400">📝 תרגילים - ${document.getElementById('currentMode').textContent}</h3>
+                        <div class="bg-slate-800/50 px-3 py-1 rounded-lg">
+                            <span class="text-slate-400">ניקוד: </span>
+                            <span id="scoreDisplay" class="text-green-400 font-bold">${this.score}/${exercises.length}</span>
+                        </div>
+                    </div>
+                `;
+                
+                exercises.forEach((ex, i) => {
+                    html += `
+                        <div class="exercise-item bg-slate-800/30 rounded-lg p-4 mb-4" data-index="${i}">
+                            <p class="text-slate-200 font-medium mb-3">${i + 1}. ${ex.question}</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                ${ex.options.map((opt, j) => `
+                                    <button class="exercise-option text-right p-3 rounded-lg bg-slate-700/50 border border-slate-600 text-sm text-slate-300 hover:bg-slate-600/50" 
+                                            data-question="${i}" data-option="${j}">
+                                        ${opt}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <div class="explanation hidden mt-3 p-3 bg-teal-500/10 border border-teal-500/30 rounded-lg text-sm text-teal-300">
+                                💡 ${ex.explanation}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                    <button id="resetExercises" class="btn-secondary w-full py-2 rounded-lg mt-4">
+                        🔄 התחל מחדש
+                    </button>
+                `;
+                
+                container.innerHTML = html;
+                
+                // Add event listeners
+                container.querySelectorAll('.exercise-option').forEach(btn => {
+                    btn.addEventListener('click', (e) => this.handleExerciseAnswer(e));
+                });
+                
+                document.getElementById('resetExercises').addEventListener('click', () => {
+                    this.score = 0;
+                    this.updateExercisesContent();
+                });
+            }
+            
+            handleExerciseAnswer(e) {
+                const btn = e.target;
+                const questionIndex = parseInt(btn.dataset.question);
+                const optionIndex = parseInt(btn.dataset.option);
+                const exercises = exercisesData[this.mode];
+                const exercise = exercises[questionIndex];
+                
+                const questionDiv = btn.closest('.exercise-item');
+                const allOptions = questionDiv.querySelectorAll('.exercise-option');
+                const explanation = questionDiv.querySelector('.explanation');
+                
+                // Disable all options for this question
+                allOptions.forEach(opt => {
+                    opt.disabled = true;
+                    opt.style.cursor = 'default';
+                });
+                
+                // Show correct/incorrect
+                if (optionIndex === exercise.correct) {
+                    btn.classList.add('correct');
+                    this.score++;
+                } else {
+                    btn.classList.add('incorrect');
+                    allOptions[exercise.correct].classList.add('correct');
+                }
+                
+                // Show explanation
+                explanation.classList.remove('hidden');
+                
+                // Update score
+                const scoreDisplay = document.getElementById('scoreDisplay');
+                if (scoreDisplay) {
+                    scoreDisplay.textContent = `${this.score}/${exercises.length}`;
+                }
+            }
+            
+            setupExport() {
+                const exportBtn = document.getElementById('exportBtn');
+                const exportModal = document.getElementById('exportModal');
+                const closeModal = document.getElementById('closeExportModal');
+                const exportCSV = document.getElementById('exportCSV');
+                const exportJSON = document.getElementById('exportJSON');
+                
+                exportBtn.addEventListener('click', () => {
+                    this.updateExportPreview();
+                    exportModal.classList.remove('hidden');
+                });
+                
+                closeModal.addEventListener('click', () => {
+                    exportModal.classList.add('hidden');
+                });
+                
+                exportModal.addEventListener('click', (e) => {
+                    if (e.target === exportModal) {
+                        exportModal.classList.add('hidden');
+                    }
+                });
+                
+                exportCSV.addEventListener('click', () => this.exportToCSV());
+                exportJSON.addEventListener('click', () => this.exportToJSON());
+            }
+            
+            startDataRecording() {
+                this.recordingInterval = setInterval(() => {
+                    if (this.isPlaying) {
+                        this.dataLog.push({
+                            time: this.time.toFixed(3),
+                            mode: this.mode,
+                            amplitude: this.amplitude,
+                            frequency: this.frequency,
+                            velocity: this.velocity,
+                            waveShape: this.waveShape,
+                            wavelength: (this.velocity / this.frequency).toFixed(1),
+                            pulseCount: this.pulses.length
+                        });
+                        
+                        // Keep only last 1000 entries
+                        if (this.dataLog.length > 1000) {
+                            this.dataLog.shift();
+                        }
+                    }
+                }, 100);
+            }
+            
+            updateExportPreview() {
+                const preview = document.getElementById('exportPreview');
+                const wavelength = this.velocity / this.frequency;
+                const period = 1 / this.frequency;
+                
+                preview.innerHTML = `
+                    <div>מצב: ${document.getElementById('currentMode').textContent}</div>
+                    <div>משרעת: ${this.amplitude} px</div>
+                    <div>תדר: ${this.frequency.toFixed(2)} Hz</div>
+                    <div>מהירות: ${this.velocity} px/s</div>
+                    <div>אורך גל: ${wavelength.toFixed(1)} px</div>
+                    <div>מחזור: ${period.toFixed(2)} s</div>
+                    <div>צורת גל: ${this.waveShape}</div>
+                    <div>נתונים מוקלטים: ${this.dataLog.length} רשומות</div>
+                `;
+            }
+            
+            exportToCSV() {
+                const headers = ['time', 'mode', 'amplitude', 'frequency', 'velocity', 'waveShape', 'wavelength', 'pulseCount'];
+                let csv = headers.join(',') + '\n';
+                
+                this.dataLog.forEach(row => {
+                    csv += headers.map(h => row[h]).join(',') + '\n';
+                });
+                
+                this.downloadFile(csv, 'wave-lab-data.csv', 'text/csv');
+            }
+            
+            exportToJSON() {
+                const data = {
+                    exportDate: new Date().toISOString(),
+                    currentSettings: {
+                        mode: this.mode,
+                        amplitude: this.amplitude,
+                        frequency: this.frequency,
+                        velocity: this.velocity,
+                        waveShape: this.waveShape,
+                        wavelength: this.velocity / this.frequency
+                    },
+                    dataLog: this.dataLog
+                };
+                
+                this.downloadFile(JSON.stringify(data, null, 2), 'wave-lab-data.json', 'application/json');
+            }
+            
+            downloadFile(content, filename, type) {
+                const blob = new Blob([content], { type });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+            
+            setupControls() {
+                // Amplitude sliders
+                const ampSlider = document.getElementById('amplitudeSlider');
+                const ampSliderMobile = document.getElementById('amplitudeSliderMobile');
+                const ampValue = document.getElementById('amplitudeValue');
+                const ampValueMobile = document.getElementById('amplitudeValueMobile');
+                
+                const updateAmplitude = (val) => {
+                    this.amplitude = parseInt(val);
+                    ampSlider.value = val;
+                    if (ampSliderMobile) ampSliderMobile.value = val;
+                    ampValue.textContent = val;
+                    if (ampValueMobile) ampValueMobile.textContent = val;
+                };
+                
+                ampSlider.addEventListener('input', (e) => updateAmplitude(e.target.value));
+                if (ampSliderMobile) ampSliderMobile.addEventListener('input', (e) => updateAmplitude(e.target.value));
+                
+                // Velocity sliders
+                const velSlider = document.getElementById('velocitySlider');
+                const velSliderMobile = document.getElementById('velocitySliderMobile');
+                const velValue = document.getElementById('velocityValue');
+                const velValueMobile = document.getElementById('velocityValueMobile');
+                
+                const updateVelocity = (val) => {
+                    this.velocity = parseInt(val);
+                    velSlider.value = val;
+                    if (velSliderMobile) velSliderMobile.value = val;
+                    velValue.textContent = val;
+                    if (velValueMobile) velValueMobile.textContent = val;
+                    this.updateWaveInfo();
+                };
+                
+                velSlider.addEventListener('input', (e) => updateVelocity(e.target.value));
+                if (velSliderMobile) velSliderMobile.addEventListener('input', (e) => updateVelocity(e.target.value));
+                
+                // Frequency slider
+                const freqSlider = document.getElementById('frequencySlider');
+                const freqValue = document.getElementById('frequencyValue');
+                
+                freqSlider.addEventListener('input', (e) => {
+                    this.frequency = parseFloat(e.target.value);
+                    freqValue.textContent = this.frequency.toFixed(1) + ' Hz';
+                    this.updateWaveInfo();
+                });
+                
+                // Play/Pause
+                document.getElementById('playPauseBtn').addEventListener('click', () => this.togglePlay());
+                
+                // Reset
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+                
+                // Fire pulse
+                document.getElementById('firePulseBtn').addEventListener('click', () => this.firePulse());
+                
+                // Slow motion
+                document.getElementById('slowMotionBtn').addEventListener('click', () => this.toggleSlowMotion());
+                
+                // Wave shape - FIXED VERSION
+                const waveShapeNames = {
+                    'sine': 'סינוס',
+                    'square': 'ריבוע',
+                    'triangle': 'משולש'
+                };
+                
+                document.querySelectorAll('.wave-shape-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.wave-shape-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.waveShape = btn.dataset.shape;
+                        document.getElementById('currentWaveShape').textContent = waveShapeNames[this.waveShape];
+                        
+                        // If not playing, redraw to show preview
+                        if (!this.isPlaying) {
+                            this.draw();
+                        }
+                    });
+                });
+                
+                // Mode selection
+                document.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.setMode(btn.dataset.mode);
+                    });
+                });
+                
+                // Reflection controls
+                document.getElementById('fixedEndBtn').addEventListener('click', () => {
+                    this.endType = 'fixed';
+                    document.getElementById('fixedEndBtn').classList.add('active-end');
+                    document.getElementById('freeEndBtn').classList.remove('active-end');
+                    document.getElementById('reflectionType').textContent = 'קצה קשור';
+                    document.getElementById('reflectionDesc').textContent = 'היפוך מופע של 180°';
+                });
+                
+                document.getElementById('freeEndBtn').addEventListener('click', () => {
+                    this.endType = 'free';
+                    document.getElementById('freeEndBtn').classList.add('active-end');
+                    document.getElementById('fixedEndBtn').classList.remove('active-end');
+                    document.getElementById('reflectionType').textContent = 'קצה חופשי';
+                    document.getElementById('reflectionDesc').textContent = 'ללא היפוך מופע';
+                });
+                
+                document.getElementById('showImaginaryWave').addEventListener('change', (e) => {
+                    this.showImaginaryWave = e.target.checked;
+                });
+                
+                // Superposition controls
+                document.getElementById('fireLeftPulseBtn').addEventListener('click', () => this.firePulse('left'));
+                document.getElementById('fireRightPulseBtn').addEventListener('click', () => this.firePulse('right'));
+                document.getElementById('fireBothPulsesBtn').addEventListener('click', () => {
+                    this.firePulse('left');
+                    this.firePulse('right');
+                });
+                
+                // Standing wave
+                document.getElementById('enableStandingWave').addEventListener('change', (e) => {
+                    this.enableStandingWave = e.target.checked;
+                    document.getElementById('standingWaveInfo').classList.toggle('hidden', !e.target.checked);
+                    
+                    if (e.target.checked && !this.slowMotion) {
+                        this.toggleSlowMotion();
+                    }
+                });
+                
+                this.updateWaveInfo();
+            }
+            
+            setMode(mode) {
+                this.mode = mode;
+                this.reset();
+                
+                document.getElementById('currentMode').textContent = {
+                    'pulse': 'פולסים',
+                    'reflection': 'החזרת גלים',
+                    'superposition': 'סופרפוזיציה',
+                    'harmonic': 'גלים הרמוניים'
+                }[mode];
+                
+                // Show/hide controls
+                document.getElementById('reflectionControls').classList.toggle('hidden', mode !== 'reflection');
+                document.getElementById('superpositionControls').classList.toggle('hidden', mode !== 'superposition');
+                document.getElementById('standingWaveControls').classList.toggle('hidden', mode !== 'harmonic');
+                document.getElementById('reflectionInfo').classList.toggle('hidden', mode !== 'reflection');
+                
+                const firePulseBtn = document.getElementById('firePulseBtn');
+                firePulseBtn.classList.toggle('hidden', mode === 'superposition' || mode === 'harmonic');
+                
+                const stopwatchContainer = document.getElementById('stopwatchContainer');
+                stopwatchContainer.classList.toggle('hidden', mode !== 'pulse');
+                
+                const measurePoint1 = document.getElementById('measurePoint1');
+                const measurePoint2 = document.getElementById('measurePoint2');
+                measurePoint1.classList.toggle('hidden', mode !== 'pulse');
+                measurePoint2.classList.toggle('hidden', mode !== 'pulse');
+                
+                if (mode === 'pulse') {
+                    measurePoint1.style.left = `${this.stringStart + this.stringLength * this.measurePointA}px`;
+                    measurePoint2.style.left = `${this.stringStart + this.stringLength * this.measurePointB}px`;
+                }
+                
+                // Update theory if visible
+                if (!document.getElementById('theoryPanel').classList.contains('hidden')) {
+                    this.updateTheoryContent();
+                }
+                
+                // Update exercises if visible
+                if (!document.getElementById('exercisesPanel').classList.contains('hidden')) {
+                    this.score = 0;
+                    this.updateExercisesContent();
+                }
+            }
+            
+            togglePlay() {
+                this.isPlaying = !this.isPlaying;
+                document.getElementById('playPauseIcon').textContent = this.isPlaying ? '⏸️' : '▶️';
+                document.getElementById('playPauseText').textContent = this.isPlaying ? 'השהה' : 'הפעל';
+                
+                if (this.isPlaying) {
+                    this.lastTime = performance.now();
+                    this.animate();
+                } else {
+                    cancelAnimationFrame(this.animationId);
+                }
+            }
+            
+            toggleSlowMotion() {
+                this.slowMotion = !this.slowMotion;
+                const btn = document.getElementById('slowMotionBtn');
+                const badge = document.getElementById('slowMotionBadge');
+                
+                btn.classList.toggle('btn-primary', this.slowMotion);
+                btn.classList.toggle('btn-secondary', !this.slowMotion);
+                badge.classList.toggle('hidden', !this.slowMotion);
+            }
+            
+            reset() {
+                this.time = 0;
+                this.pulses = [];
+                this.stopwatchRunning = false;
+                this.pulsePassedA = false;
+                this.pulsePassedB = false;
+                document.getElementById('stopwatchDisplay').textContent = '0.000';
+                this.draw();
+            }
+            
+            firePulse(direction = 'left') {
+                const pulse = {
+                    position: direction === 'left' ? this.stringStart : this.stringEnd,
+                    direction: direction === 'left' ? 1 : -1,
+                    amplitude: this.amplitude,
+                    width: this.pulseWidth,
+                    reflected: false,
+                    shape: this.waveShape,
+                    createdAt: this.time
+                };
+                
+                this.pulses.push(pulse);
+                
+                if (this.mode === 'pulse' && !this.stopwatchRunning && direction === 'left') {
+                    this.pulsePassedA = false;
+                    this.pulsePassedB = false;
+                }
+                
+                if (!this.isPlaying) {
+                    this.togglePlay();
+                }
+            }
+            
+            updateWaveInfo() {
+                const wavelength = this.velocity / this.frequency;
+                const period = 1 / this.frequency;
+                
+                document.getElementById('wavelengthDisplay').textContent = wavelength.toFixed(0) + ' px';
+                document.getElementById('periodDisplay').textContent = period.toFixed(2) + ' s';
+                
+                if (this.enableStandingWave) {
+                    const nodes = Math.floor(this.stringLength / (wavelength / 2)) + 1;
+                    const antinodes = nodes - 1;
+                    document.getElementById('nodeCount').textContent = nodes;
+                    document.getElementById('antinodeCount').textContent = antinodes;
+                }
+            }
+            
+            getWaveValue(phase, shape = this.waveShape) {
+                const normalizedPhase = ((phase % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                
+                switch (shape) {
+                    case 'square':
+                        return normalizedPhase < Math.PI ? 1 : -1;
+                    case 'triangle':
+                        if (normalizedPhase < Math.PI / 2) {
+                            return normalizedPhase / (Math.PI / 2);
+                        } else if (normalizedPhase < 3 * Math.PI / 2) {
+                            return 1 - 2 * (normalizedPhase - Math.PI / 2) / Math.PI;
+                        } else {
+                            return -1 + (normalizedPhase - 3 * Math.PI / 2) / (Math.PI / 2);
+                        }
+                    default: // sine
+                        return Math.sin(phase);
+                }
+            }
+            
+            getPulseValue(x, pulse) {
+                const dist = x - pulse.position;
+                const halfWidth = pulse.width / 2;
+                
+                if (Math.abs(dist) > halfWidth) return 0;
+                
+                // Normalized position within pulse (-1 to 1)
+                const normalizedDist = dist / halfWidth;
+                
+                // Base envelope (smooth edges)
+                const envelope = Math.cos(normalizedDist * Math.PI / 2);
+                
+                // Apply wave shape to pulse
+                let shapeValue;
+                const pulseShape = pulse.shape || this.waveShape;
+                
+                switch (pulseShape) {
+                    case 'square':
+                        shapeValue = 1; // Square pulse is just the envelope
+                        break;
+                    case 'triangle':
+                        shapeValue = 1 - Math.abs(normalizedDist); // Triangle shape
+                        break;
+                    default: // sine - Gaussian-like
+                        const sigma = halfWidth / 3;
+                        shapeValue = Math.exp(-(dist * dist) / (2 * sigma * sigma));
+                }
+                
+                return pulse.amplitude * shapeValue;
+            }
+            
+            animate(currentTime = performance.now()) {
+                if (!this.isPlaying) return;
+                
+                const deltaTime = (currentTime - this.lastTime) / 1000;
+                this.lastTime = currentTime;
+                
+                const timeMultiplier = this.slowMotion ? this.slowMotionFactor : 1;
+                this.time += deltaTime * timeMultiplier;
+                
+                this.updatePulses(deltaTime * timeMultiplier);
+                this.updateStopwatch();
+                this.draw();
+                
+                this.animationId = requestAnimationFrame((t) => this.animate(t));
+            }
+            
+            updatePulses(dt) {
+                for (let i = this.pulses.length - 1; i >= 0; i--) {
+                    const pulse = this.pulses[i];
+                    pulse.position += pulse.direction * this.velocity * dt;
+                    
+                    if (this.mode === 'reflection' || this.mode === 'pulse') {
+                        if (pulse.position >= this.stringEnd && pulse.direction > 0) {
+                            pulse.position = this.stringEnd;
+                            pulse.direction = -1;
+                            pulse.reflected = true;
+                            if (this.endType === 'fixed') {
+                                pulse.amplitude = -Math.abs(pulse.amplitude);
+                            }
+                        }
+                        if (pulse.position <= this.stringStart && pulse.direction < 0) {
+                            this.pulses.splice(i, 1);
+                        }
+                    }
+                    
+                    if (this.mode === 'superposition') {
+                        if (pulse.position < this.stringStart - pulse.width || 
+                            pulse.position > this.stringEnd + pulse.width) {
+                            this.pulses.splice(i, 1);
+                        }
+                    }
+                }
+            }
+            
+            updateStopwatch() {
+                if (this.mode !== 'pulse' || this.pulses.length === 0) return;
+                
+                const pulse = this.pulses[0];
+                const pointA = this.stringStart + this.stringLength * this.measurePointA;
+                const pointB = this.stringStart + this.stringLength * this.measurePointB;
+                
+                if (!this.pulsePassedA && pulse.position >= pointA) {
+                    this.pulsePassedA = true;
+                    this.stopwatchStart = this.time;
+                    this.stopwatchRunning = true;
+                }
+                
+                if (this.pulsePassedA && !this.pulsePassedB && pulse.position >= pointB) {
+                    this.pulsePassedB = true;
+                    this.stopwatchRunning = false;
+                    const elapsed = this.time - this.stopwatchStart;
+                    document.getElementById('stopwatchDisplay').textContent = elapsed.toFixed(3);
+                }
+            }
+            
+            draw() {
+                const ctx = this.ctx;
+                const width = this.canvas.width;
+                const height = this.canvas.height;
+                
+                ctx.clearRect(0, 0, width, height);
+                
+                // Draw equilibrium line
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(this.stringStart, this.centerY);
+                ctx.lineTo(this.stringEnd, this.centerY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                this.drawEndMarkers();
+                
+                const points = [];
+                const step = 2;
+                
+                for (let x = this.stringStart; x <= this.stringEnd; x += step) {
+                    let y = 0;
+                    
+                    if (this.mode === 'harmonic') {
+                        y = this.calculateHarmonicWave(x);
+                    } else {
+                        for (const pulse of this.pulses) {
+                            y += this.getPulseValue(x, pulse);
+                        }
+                    }
+                    
+                    points.push({ x, y: this.centerY - y });
+                }
+                
+                if (this.mode === 'reflection' && this.showImaginaryWave) {
+                    this.drawImaginaryWave();
+                }
+                
+                this.drawWave(points, 'rgba(59, 130, 246, 1)', 3);
+                
+                if (this.mode === 'harmonic' && this.enableStandingWave) {
+                    this.drawStandingWaveEnvelope();
+                    this.drawNodesAndAntinodes();
+                }
+                
+                for (const pulse of this.pulses) {
+                    this.drawPulseIndicator(pulse);
+                }
+                
+                if (this.mode === 'pulse') {
+                    this.drawMeasurementLines();
+                }
+            }
+            
+            calculateHarmonicWave(x) {
+                const k = (2 * Math.PI * this.frequency) / this.velocity;
+                const omega = 2 * Math.PI * this.frequency;
+                
+                let y = this.amplitude * this.getWaveValue(k * (x - this.stringStart) - omega * this.time);
+                
+                if (this.enableStandingWave) {
+                    const reflectedY = this.amplitude * this.getWaveValue(k * (x - this.stringStart) + omega * this.time);
+                    y = (y + reflectedY) / 2;
+                }
+                
+                return y;
+            }
+            
+            drawWave(points, color, lineWidth) {
+                if (points.length < 2) return;
+                
+                const ctx = this.ctx;
+                
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 15;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = lineWidth;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+            
+            drawImaginaryWave() {
+                const ctx = this.ctx;
+                const points = [];
+                
+                for (const pulse of this.pulses) {
+                    if (pulse.position < this.stringEnd) continue;
+                    
+                    const imaginaryPulse = {
+                        ...pulse,
+                        position: 2 * this.stringEnd - pulse.position,
+                        amplitude: this.endType === 'fixed' ? -Math.abs(pulse.amplitude) : Math.abs(pulse.amplitude)
+                    };
+                    
+                    for (let x = this.stringEnd; x <= this.stringEnd + 100; x += 2) {
+                        const y = this.getPulseValue(x, imaginaryPulse);
+                        points.push({ x: 2 * this.stringEnd - x, y: this.centerY - y });
+                    }
+                }
+                
+                if (points.length > 0) {
+                    ctx.globalAlpha = 0.4;
+                    this.drawWave(points, 'rgba(168, 85, 247, 1)', 2);
+                    ctx.globalAlpha = 1;
+                }
+            }
+            
+            drawStandingWaveEnvelope() {
+                const ctx = this.ctx;
+                const k = (2 * Math.PI * this.frequency) / this.velocity;
+                
+                const upperPoints = [];
+                const lowerPoints = [];
+                
+                for (let x = this.stringStart; x <= this.stringEnd; x += 2) {
+                    const envelope = this.amplitude * Math.abs(Math.cos(k * (x - this.stringStart)));
+                    upperPoints.push({ x, y: this.centerY - envelope });
+                    lowerPoints.push({ x, y: this.centerY + envelope });
+                }
+                
+                ctx.globalAlpha = 0.2;
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+                
+                ctx.beginPath();
+                ctx.moveTo(upperPoints[0].x, upperPoints[0].y);
+                for (const p of upperPoints) ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(lowerPoints[0].x, lowerPoints[0].y);
+                for (const p of lowerPoints) ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+                
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 1;
+            }
+            
+            drawNodesAndAntinodes() {
+                const ctx = this.ctx;
+                const wavelength = this.velocity / this.frequency;
+                
+                for (let x = this.stringStart; x <= this.stringEnd; x += wavelength / 2) {
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.8)';
+                    ctx.beginPath();
+                    ctx.arc(x, this.centerY, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
+                    ctx.beginPath();
+                    ctx.arc(x, this.centerY, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                for (let x = this.stringStart + wavelength / 4; x <= this.stringEnd; x += wavelength / 2) {
+                    ctx.fillStyle = 'rgba(34, 197, 94, 0.8)';
+                    ctx.beginPath();
+                    ctx.arc(x, this.centerY, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = 'rgba(34, 197, 94, 0.3)';
+                    ctx.beginPath();
+                    ctx.arc(x, this.centerY, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            drawEndMarkers() {
+                const ctx = this.ctx;
+                
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.8)';
+                ctx.beginPath();
+                ctx.arc(this.stringStart, this.centerY, 8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                if (this.mode === 'reflection') {
+                    if (this.endType === 'fixed') {
+                        ctx.fillStyle = 'rgba(239, 68, 68, 0.8)';
+                        ctx.fillRect(this.stringEnd - 5, this.centerY - 40, 10, 80);
+                    } else {
+                        ctx.strokeStyle = 'rgba(34, 197, 94, 0.8)';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.arc(this.stringEnd, this.centerY, 12, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                } else {
+                    ctx.fillStyle = 'rgba(20, 184, 166, 0.8)';
+                    ctx.beginPath();
+                    ctx.arc(this.stringEnd, this.centerY, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            drawPulseIndicator(pulse) {
+                const ctx = this.ctx;
+                
+                const arrowX = pulse.position;
+                const arrowY = this.centerY + (pulse.amplitude > 0 ? -this.amplitude - 20 : this.amplitude + 20);
+                
+                ctx.fillStyle = pulse.reflected ? 'rgba(20, 184, 166, 0.8)' : 'rgba(59, 130, 246, 0.8)';
+                ctx.beginPath();
+                
+                if (pulse.direction > 0) {
+                    ctx.moveTo(arrowX - 8, arrowY - 5);
+                    ctx.lineTo(arrowX + 8, arrowY);
+                    ctx.lineTo(arrowX - 8, arrowY + 5);
+                } else {
+                    ctx.moveTo(arrowX + 8, arrowY - 5);
+                    ctx.lineTo(arrowX - 8, arrowY);
+                    ctx.lineTo(arrowX + 8, arrowY + 5);
+                }
+                
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            drawMeasurementLines() {
+                const ctx = this.ctx;
+                const pointA = this.stringStart + this.stringLength * this.measurePointA;
+                const pointB = this.stringStart + this.stringLength * this.measurePointB;
+                
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                
+                ctx.beginPath();
+                ctx.moveTo(pointA, this.centerY - this.amplitude - 50);
+                ctx.lineTo(pointA, this.centerY + this.amplitude + 50);
+                ctx.stroke();
+                
+                ctx.strokeStyle = 'rgba(251, 146, 60, 0.5)';
+                ctx.beginPath();
+                ctx.moveTo(pointB, this.centerY - this.amplitude - 50);
+                ctx.lineTo(pointB, this.centerY + this.amplitude + 50);
+                ctx.stroke();
+                
+                ctx.setLineDash([]);
+                
+                const distance = pointB - pointA;
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
+                ctx.font = '14px Assistant';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Δx = ${distance.toFixed(0)} px`, (pointA + pointB) / 2, this.centerY + this.amplitude + 70);
+            }
+        }
+        
+        // Initialize
+        const waveLab = new WaveLab();
+    </script>
+</body>
+</html>
